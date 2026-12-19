@@ -334,8 +334,10 @@ defmodule MqttX.Transport.Handler do
   def handle_error(reason, state) do
     Logger.warning("[MqttX.Transport] Connection error: #{inspect(reason)}")
 
+    connected = Map.get(state, :connected, false)
+
     state =
-      if state.connected and not is_nil(state.will_message) and not state.graceful_disconnect do
+      if connected and not is_nil(state.will_message) and not state.graceful_disconnect do
         publish_will(state)
         %{state | will_message: nil}
       else
@@ -343,11 +345,11 @@ defmodule MqttX.Transport.Handler do
       end
 
     state =
-      if state.connected and not state.disconnect_notified and state.handler != nil,
+      if connected and not state.disconnect_notified and state.handler != nil,
         do: notify_disconnect(state, {:error, reason}),
         else: state
 
-    state = if state.connected, do: end_connection_session(state), else: state
+    state = if connected, do: end_connection_session(state), else: state
 
     {:shutdown, state}
   end

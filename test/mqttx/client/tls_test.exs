@@ -63,7 +63,7 @@ defmodule MqttX.Client.TLSTest do
       end
     end)
 
-    {:ok, port: port}
+    {:ok, port: port, server: server}
   end
 
   defp free_port do
@@ -152,5 +152,25 @@ defmodule MqttX.Client.TLSTest do
 
     assert log =~ "verification is DISABLED"
     assert_receive {:server, :connect, "tls-insecure"}, 2_000
+  end
+
+  test "a failed TLS handshake ends quietly and the listener keeps accepting", %{
+    port: port,
+    server: server
+  } do
+    log =
+      capture_log(fn ->
+        {:ok, socket} = :gen_tcp.connect(~c"127.0.0.1", port, [:binary, active: false])
+        :ok = :gen_tcp.send(socket, "GET / HTTP/1.1\r\n\r\n")
+        :gen_tcp.recv(socket, 0, 2_000)
+        :gen_tcp.close(socket)
+
+        assert eventually(fn -> ThousandIsland.connection_pids(server) == {:ok, []} end)
+      end)
+
+    refute log =~ "KeyError"
+
+    client = connect("localhost", port, "tls-after-failed-handshake", cacertfile: @ca)
+    assert :ok = Connection.await_connect(client, 5_000)
   end
 end

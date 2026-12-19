@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **A failed TLS handshake no longer crashes the connection process with a
+  `KeyError`.** ThousandIsland reports the handshake error with the handler
+  state from before the connection was set up, which has no `:connected`
+  key. `handle_error/2` now treats such a connection as not connected, as
+  `handle_close/1` already does: there is no Will or session to clean up.
+
 ## [0.13.0] - 2026-11-04
 
 ### Added
